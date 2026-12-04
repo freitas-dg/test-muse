@@ -11,6 +11,9 @@ ruby app.rb
 # outra porta: ruby app.rb 8080
 ```
 
+Abra http://localhost:4567 no navegador para usar a interface web
+(formulário para criar/editar, lista, excluir) — ela consome a mesma API.
+
 Requer apenas Ruby 3.0+ (usa `webrick`, que vem na stdlib).
 
 ## Endpoints
@@ -61,7 +64,8 @@ ruby -Itest test/test_user_store.rb
 ## Estrutura
 
 ```
-app.rb                 # servidor HTTP (WEBrick) e rotas
+app.rb                 # servidor HTTP (WEBrick), rotas e interface
+public/index.html      # interface web (formulário + lista de usuários)
 lib/user.rb            # modelo User e validações
 lib/user_store.rb      # persistência em JSON (data/users.json)
 test/test_user_store.rb # testes com Minitest

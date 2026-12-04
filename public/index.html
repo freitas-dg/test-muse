@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>test-muse — Usuários</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  form { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  input, button { font: inherit; padding: .5rem; }
+  input { flex: 1 1 140px; }
+  button { cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; }
+  .error { color: #b00; }
+  .actions button { margin-right: .25rem; padding: .25rem .5rem; }
+</style>
+</head>
+<body>
+<h1>Usuários</h1>
+
+<form id="form">
+  <input id="name" placeholder="Nome" required>
+  <input id="email" type="email" placeholder="E-mail" required>
+  <input id="age" type="number" min="1" placeholder="Idade">
+  <input id="id" type="hidden">
+  <button type="submit" id="submit">Adicionar</button>
+  <button type="button" id="cancel" hidden>Cancelar</button>
+</form>
+<p id="error" class="error"></p>
+
+<table>
+  <thead><tr><th>ID</th><th>Nome</th><th>E-mail</th><th>Idade</th><th></th></tr></thead>
+  <tbody id="list"></tbody>
+</table>
+
+<script>
+const form = document.getElementById('form');
+const errorEl = document.getElementById('error');
+const listEl = document.getElementById('list');
+
+async function load() {
+  const res = await fetch('/users');
+  const users = await res.json();
+  listEl.innerHTML = users.map(u => `<tr>
+    <td>${u.id}</td><td>${u.name}</td><td>${u.email}</td><td>${u.age ?? ''}</td>
+    <td class="actions">
+      <button onclick="editUser(${u.id})">Editar</button>
+      <button onclick="deleteUser(${u.id})">Excluir</button>
+    </td></tr>`).join('');
+}
+
+async function editUser(id) {
+  const res = await fetch('/users/' + id);
+  const u = await res.json();
+  document.getElementById('id').value = u.id;
+  document.getElementById('name').value = u.name;
+  document.getElementById('email').value = u.email;
+  document.getElementById('age').value = u.age ?? '';
+  document.getElementById('submit').textContent = 'Salvar';
+  document.getElementById('cancel').hidden = false;
+}
+
+async function deleteUser(id) {
+  if (!confirm('Excluir este usuário?')) return;
+  await fetch('/users/' + id, { method: 'DELETE' });
+  load();
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorEl.textContent = '';
+  const id = document.getElementById('id').value;
+  const body = {
+    name: document.getElementById('name').value,
+    email: document.getElementById('email').value,
+    age: document.getElementById('age').value ? Number(document.getElementById('age').value) : null,
+  };
+  const res = await fetch(id ? '/users/' + id : '/users', {
+    method: id ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json();
+    errorEl.textContent = (data.errors || [data.error]).join('; ');
+    return;
+  }
+  form.reset();
+  document.getElementById('submit').textContent = 'Adicionar';
+  document.getElementById('cancel').hidden = true;
+  load();
+});
+
+document.getElementById('cancel').addEventListener('click', () => {
+  form.reset();
+  document.getElementById('submit').textContent = 'Adicionar';
+  document.getElementById('cancel').hidden = true;
+});
+
+load();
+</script>
+</body>
+</html>

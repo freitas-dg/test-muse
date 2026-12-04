@@ -38,6 +38,13 @@ def send_json(res, status, payload)
 end
 
 server.mount_proc "/" do |req, res|
+  if req.path == "/" || req.path == "/index.html"
+    res.status = 200
+    res["Content-Type"] = "text/html; charset=utf-8"
+    res.body = File.read(File.expand_path("public/index.html", __dir__))
+    next
+  end
+
   if req.path == "/health"
     send_json(res, 200, { "status" => "ok" })
     next
